@@ -61,4 +61,3 @@ def get_items_in_store(name):
         if store["name"] == name:
             return {"items": store["items"]}
     return {"message": "Store not found"}, 404
-
