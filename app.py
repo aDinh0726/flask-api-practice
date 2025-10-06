@@ -144,7 +144,10 @@ def update_item(item_id):
 
     try:
         item = items[item_id]
-        item |= item_data  # Update existing item
+        # Update existing item.
+        # For more information, see:
+        # https://blog.teclado.com/python-dictionary-merge-update-operators/
+        item |= item_data
         items[item_id] = item
         return item, 201
     except KeyError:
