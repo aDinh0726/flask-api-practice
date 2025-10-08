@@ -23,6 +23,7 @@ class Item(MethodView):
     Targeted item resource retrieval, deletion, and update.
     """
 
+    @blp.response(200, ItemSchema)
     def get(self, item_id):
         """
         Get an item by item ID.
@@ -48,6 +49,7 @@ class Item(MethodView):
             abort(404, message=err_msg)
 
     @blp.arguments(ItemUpdateSchema)
+    @blp.response(201, ItemSchema)
     def put(self, item_data, item_id):
         """
         Update an item by item ID, or create it if it doesn't exist.
@@ -79,13 +81,15 @@ class ItemList(MethodView):
     Item list retrieval and creation.
     """
 
+    @blp.response(200, ItemSchema(many=True))
     def get(self):
         """
         Get the list of items.
         """
-        return {"items": list(items.values())}
+        return items.values()
 
     @blp.arguments(ItemSchema)
+    @blp.response(201, ItemSchema)
     def post(self, item_data):
         """
         Create a new item in a store with a unique ID.

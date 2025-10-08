@@ -24,6 +24,7 @@ class Store(MethodView):
     Targeted store resource retrieval and deletion
     """
 
+    @blp.response(200, StoreSchema)
     def get(self, store_id):
         """
         Get a store by store ID.
@@ -56,13 +57,16 @@ class StoreList(MethodView):
     """
     Store list retrieval and creation
     """
+
+    @blp.response(200, StoreSchema(many=True))
     def get(self):
         """
         Get the list of stores.
         """
-        return {"stores": list(stores.values())}
+        return stores.values()
 
     @blp.arguments(StoreSchema)
+    @blp.response(201, StoreSchema)
     def post(self, store_data):
         """
         Create a new store with a unique ID.
