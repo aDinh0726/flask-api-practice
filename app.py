@@ -64,7 +64,7 @@ def delete_store(store_id):
     """
     try:
         del stores[store_id]
-        return {"message": "Store deleted"}
+        return {"message": f"Store with ID ({store_id}) deleted"}
     except KeyError:
         abort(404, message=f"Store ID ({store_id}) could not be found")
 
@@ -124,7 +124,7 @@ def delete_item(item_id):
     """
     try:
         del items[item_id]
-        return {"message": "Item deleted"}
+        return {"message": f"Item with ID ({item_id}) deleted"}
     except KeyError:
         abort(404, message=f"Item ID ({item_id}) could not be found")
 
