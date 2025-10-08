@@ -3,11 +3,11 @@ Item Resources
 """
 import uuid
 import logging
-from flask import request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
 from db import items
+from schemas import ItemSchema, ItemUpdateSchema
 
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,9 @@ blp = Blueprint("Items", __name__, description="Operations on items")
 
 @blp.route("/item/<string:item_id>")
 class Item(MethodView):
-    """ Targeted item resource retrieval, deletion, and update """
+    """
+    Targeted item resource retrieval, deletion, and update.
+    """
 
     def get(self, item_id):
         """
@@ -45,11 +47,11 @@ class Item(MethodView):
         except KeyError:
             abort(404, message=err_msg)
 
-    def put(self, item_id):
+    @blp.arguments(ItemUpdateSchema)
+    def put(self, item_data, item_id):
         """
         Update an item by item ID, or create it if it doesn't exist.
         """
-        item_data = request.get_json()
         bad_request_msg =("Bad request. Ensure 'price' and " +
                     "'name' are included in the JSON payload.")
         key_err_msg = f"Item ID ({item_id}) could not be found"
@@ -73,7 +75,9 @@ class Item(MethodView):
 
 @blp.route("/item")
 class ItemList(MethodView):
-    """ Item list retrieval and creation """
+    """
+    Item list retrieval and creation.
+    """
 
     def get(self):
         """
@@ -81,25 +85,18 @@ class ItemList(MethodView):
         """
         return {"items": list(items.values())}
 
-    def post(self):
+    @blp.arguments(ItemSchema)
+    def post(self, item_data):
         """
         Create a new item in a store with a unique ID.
         """
-        item_data = request.get_json()
-        bad_request_msg =("Bad request. Ensure 'price', 'store_id', and " +
-                    "'name' are included in the JSON payload.")
-        duplicate_data_msg = (f"An item with name '{item_data['name']}'" +
-                        f" already exists in store '{item_data['store_id']}'")
-
-        if("price" not in item_data
-            or "store_id" not in item_data
-            or "name" not in item_data):
-            abort(400, message=bad_request_msg)
+        err_msg = (f"An item with name '{item_data['name']}'" +
+                   f" already exists in store '{item_data['store_id']}'")
 
         for item in items.values():
             if(item_data["name"] == item["name"]
                 and item_data["store_id"] == item["store_id"]):
-                abort(400, message=duplicate_data_msg)
+                abort(400, message=err_msg)
 
         item_id = uuid.uuid4().hex
         item = {**item_data, "id": item_id}

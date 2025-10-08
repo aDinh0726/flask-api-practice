@@ -3,11 +3,11 @@ Store Resources
 """
 import uuid
 import logging
-from flask import request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
 from db import stores
+from schemas import StoreSchema
 
 
 logger = logging.getLogger(__name__)
@@ -56,27 +56,22 @@ class StoreList(MethodView):
     """
     Store list retrieval and creation
     """
-
     def get(self):
         """
         Get the list of stores.
         """
         return {"stores": list(stores.values())}
 
-    def post(self):
+    @blp.arguments(StoreSchema)
+    def post(self, store_data):
         """
         Create a new store with a unique ID.
         """
-        store_data = request.get_json()
-        bad_request_msg = "Bad request. Ensure 'name' is included in the JSON payload."
-        duplicate_data_msg = f"A store with name '{store_data['name']}' already exists."
-
-        if "name" not in store_data:
-            abort(400, message=bad_request_msg)
+        err_msg = f"A store with name '{store_data['name']}' already exists."
 
         for store in stores.values():
             if store_data["name"] == store["name"]:
-                abort(400, message=duplicate_data_msg)
+                abort(400, message=err_msg)
 
         store_id = uuid.uuid4().hex
         store = {**store_data, "id": store_id}
