@@ -11,7 +11,7 @@ logger.setLevel(logging.DEBUG)
 
 class ItemModel(db.Model):
     """
-    Item model for schema validation
+    Item model for database
     """
 
     __tablename__ = 'items'

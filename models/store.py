@@ -11,7 +11,7 @@ logger.setLevel(logging.DEBUG)
 
 class StoreModel(db.Model):
     """
-    Store model for schema validation
+    Store model for database
     """
 
     __tablename__ = 'stores'
