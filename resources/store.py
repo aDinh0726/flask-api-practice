@@ -1,13 +1,14 @@
 """
 Store Resources
 """
-import uuid
 import logging
-from flask import request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from sqlalchemy.exc import SQLAlchemyError
 
-from db import stores
+from db import db
+from models import StoreModel
+from schemas import StoreSchema
 
 
 logger = logging.getLogger(__name__)
@@ -24,29 +25,23 @@ class Store(MethodView):
     Targeted store resource retrieval and deletion
     """
 
+    @blp.response(200, StoreSchema)
     def get(self, store_id):
         """
         Get a store by store ID.
         """
-        err_msg=f"Store ID ({store_id}) could not be found"
+        store = StoreModel.query.get_or_404(store_id)
+        return store
 
-        try:
-            return stores[store_id]
-        except KeyError:
-            abort({"message": err_msg}, 404)
 
     def delete(self, store_id):
         """
         Delete a store by store ID.
         """
-        success_msg = f"Store with ID ({store_id}) deleted"
-        err_msg = f"Store ID ({store_id}) could not be found"
-
-        try:
-            del stores[store_id]
-            return {"message": success_msg}
-        except KeyError:
-            abort(404, message=err_msg)
+        store = StoreModel.query.get_or_404(store_id)
+        db.session.delete(store)
+        db.session.commit()
+        return {"message": f"Store deleted with ID: {store_id}"}, 200
 
 
 ### /store Endpoints ###
@@ -57,28 +52,27 @@ class StoreList(MethodView):
     Store list retrieval and creation
     """
 
+    @blp.response(200, StoreSchema(many=True))
     def get(self):
         """
         Get the list of stores.
         """
-        return {"stores": list(stores.values())}
+        return StoreModel.query.all()
 
-    def post(self):
+
+    @blp.arguments(StoreSchema)
+    @blp.response(201, StoreSchema)
+    def post(self, store_data):
         """
         Create a new store with a unique ID.
         """
-        store_data = request.get_json()
-        bad_request_msg = "Bad request. Ensure 'name' is included in the JSON payload."
-        duplicate_data_msg = f"A store with name '{store_data['name']}' already exists."
+        store = StoreModel(**store_data)
 
-        if "name" not in store_data:
-            abort(400, message=bad_request_msg)
+        try:
+            db.session.add(store)
+            db.session.commit()
+        except SQLAlchemyError as e:
+            logger.error(f"Error creating store: {e}") # pylint: disable=logging-fstring-interpolation
+            abort(500, message="An error occurred while creating the store.")
 
-        for store in stores.values():
-            if store_data["name"] == store["name"]:
-                abort(400, message=duplicate_data_msg)
-
-        store_id = uuid.uuid4().hex
-        store = {**store_data, "id": store_id}
-        stores[store_id] = store
-        return store, 201
+        return store
