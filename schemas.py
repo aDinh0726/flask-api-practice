@@ -1,19 +1,45 @@
+"""
+Schemas for serializing and deserializing Item and Store data
+"""
 from marshmallow import Schema, fields
 
 
-class ItemSchema(Schema):
-    id = fields.Str(dump_only=True)
+class PlainItemSchema(Schema):
+    """
+    A plain item schema for nested serialization.
+    """
+    id = fields.Int(dump_only=True)
     name = fields.Str(required=True)
     price = fields.Float(required=True)
-    store_id = fields.Str(required=True)
+
+
+class PlainStoreSchema(Schema):
+    """ 
+    A plain store schema for nested serialization.
+    """
+    id = fields.Int(dump_only=True)
+    name = fields.Str()
+
+
+class ItemSchema(Schema):
+    """ 
+    Schema for serializing and deserializing Item data.
+    """
+    store_id = fields.Int(dump_only=True)
+    store = fields.Nested(PlainStoreSchema(), dump_only=True)
 
 
 class ItemUpdateSchema(Schema):
+    """ 
+    Schema for updating Item data.
+    """
     name = fields.Str()
     price = fields.Float()
+    store_id = fields.Int()
 
 
 class StoreSchema(Schema):
-    id = fields.Str(dump_only=True)
-    name = fields.Str(required=True)
-
+    """
+    Schema for serializing and deserializing Store data.
+    """
+    items = fields.List(fields.Nested(PlainItemSchema()), dump_only=True)

@@ -1,12 +1,13 @@
 """
 Store Resources
 """
-import uuid
 import logging
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from sqlalchemy.exc import SQLAlchemyError
 
-from db import stores
+from db import db
+from models import StoreModel
 from schemas import StoreSchema
 
 
@@ -29,25 +30,18 @@ class Store(MethodView):
         """
         Get a store by store ID.
         """
-        err_msg=f"Store ID ({store_id}) could not be found"
+        store = StoreModel.query.get_or_404(store_id)
+        return store
 
-        try:
-            return stores[store_id]
-        except KeyError:
-            abort({"message": err_msg}, 404)
 
     def delete(self, store_id):
         """
         Delete a store by store ID.
         """
-        success_msg = f"Store with ID ({store_id}) deleted"
-        err_msg = f"Store ID ({store_id}) could not be found"
-
-        try:
-            del stores[store_id]
-            return {"message": success_msg}
-        except KeyError:
-            abort(404, message=err_msg)
+        store = StoreModel.query.get_or_404(store_id)
+        db.session.delete(store)
+        db.session.commit()
+        return {"message": f"Store deleted with ID: {store_id}"}, 200
 
 
 ### /store Endpoints ###
@@ -63,7 +57,8 @@ class StoreList(MethodView):
         """
         Get the list of stores.
         """
-        return stores.values()
+        return StoreModel.query.all()
+
 
     @blp.arguments(StoreSchema)
     @blp.response(201, StoreSchema)
@@ -71,13 +66,13 @@ class StoreList(MethodView):
         """
         Create a new store with a unique ID.
         """
-        err_msg = f"A store with name '{store_data['name']}' already exists."
+        store = StoreModel(**store_data)
 
-        for store in stores.values():
-            if store_data["name"] == store["name"]:
-                abort(400, message=err_msg)
+        try:
+            db.session.add(store)
+            db.session.commit()
+        except SQLAlchemyError as e:
+            logger.error(f"Error creating store: {e}") # pylint: disable=logging-fstring-interpolation
+            abort(500, message="An error occurred while creating the store.")
 
-        store_id = uuid.uuid4().hex
-        store = {**store_data, "id": store_id}
-        stores[store_id] = store
-        return store, 201
+        return store

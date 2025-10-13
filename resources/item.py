@@ -5,8 +5,10 @@ import uuid
 import logging
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from sqlalchemy.exc import SQLAlchemyError
 
-from db import items
+from db import db
+from models import ItemModel
 from schemas import ItemSchema, ItemUpdateSchema
 
 
@@ -28,49 +30,37 @@ class Item(MethodView):
         """
         Get an item by item ID.
         """
-        err_msg = f"Item ID ({item_id}) could not be found"
+        item = ItemModel.query.get_or_404(item_id)
+        return item
 
-        try:
-            return items[item_id]
-        except KeyError:
-            abort({"message": err_msg}, 404)
 
     def delete(self, item_id):
         """
         Delete an item by item ID.
         """
-        success_msg = f"Item with ID ({item_id}) deleted"
-        err_msg = f"Item ID ({item_id}) could not be found"
+        item = ItemModel.query.get_or_404(item_id)
+        db.session.delete(item)
+        db.session.commit()
+        return {"message": f"Item deleted with ID: {item_id}"}, 200
 
-        try:
-            del items[item_id]
-            return {"message": success_msg}
-        except KeyError:
-            abort(404, message=err_msg)
 
     @blp.arguments(ItemUpdateSchema)
-    @blp.response(201, ItemSchema)
+    @blp.response(200, ItemSchema)
     def put(self, item_data, item_id):
         """
         Update an item by item ID, or create it if it doesn't exist.
         """
-        bad_request_msg =("Bad request. Ensure 'price' and " +
-                    "'name' are included in the JSON payload.")
-        key_err_msg = f"Item ID ({item_id}) could not be found"
+        item = ItemModel.query.get(item_id)
+        if item:
+            item.price = item_data["price"]
+            item.name = item_data["name"]
+        else:
+            item = ItemModel(id=item_id, **item_data)
 
-        if("price" not in item_data
-            or "name" not in item_data):
-            abort(400, message=bad_request_msg)
+        db.session.add(item)
+        db.session.commit()
 
-        try:
-            item = items[item_id]
-            # Update existing item.
-            item |= item_data
-            # For more information on the merge operator, see:
-            # https://blog.teclado.com/python-dictionary-merge-update-operators/
-            return item, 201
-        except KeyError:
-            abort(404, message=key_err_msg)
+        return item
 
 
 ### /item Endpoints ###
@@ -86,7 +76,8 @@ class ItemList(MethodView):
         """
         Get the list of items.
         """
-        return items.values()
+        return ItemModel.query.all()
+
 
     @blp.arguments(ItemSchema)
     @blp.response(201, ItemSchema)
@@ -94,15 +85,13 @@ class ItemList(MethodView):
         """
         Create a new item in a store with a unique ID.
         """
-        err_msg = (f"An item with name '{item_data['name']}'" +
-                   f" already exists in store '{item_data['store_id']}'")
+        item = ItemModel(**item_data)
 
-        for item in items.values():
-            if(item_data["name"] == item["name"]
-                and item_data["store_id"] == item["store_id"]):
-                abort(400, message=err_msg)
+        try:
+            db.session.add(item)
+            db.session.commit()
+        except SQLAlchemyError as e:
+            logger.error(f"Error occurred while inserting item: {e}") # pylint: disable=logging-fstring-interpolation
+            abort(500, message="An error occurred while inserting the item.")
 
-        item_id = uuid.uuid4().hex
-        item = {**item_data, "id": item_id}
-        items[item_id] = item
-        return item, 201
+        return item
