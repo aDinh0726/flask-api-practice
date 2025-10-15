@@ -6,9 +6,9 @@ import logging
 from flask import Flask
 from flask_smorest import Api
 
-import models 
-from db import db
+import models # pylint: disable=unused-import
 
+from db import db
 from resources.item import blp as ItemBlueprint
 from resources.store import blp as StoreBlueprint
 

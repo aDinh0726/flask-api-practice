@@ -1,5 +1,5 @@
 """
-Store Resources
+Store resources for handling store-related operations.
 """
 import logging
 from flask.views import MethodView
@@ -24,7 +24,6 @@ class Store(MethodView):
     """
     Targeted store resource retrieval and deletion
     """
-
     @blp.response(200, StoreSchema)
     def get(self, store_id):
         """
@@ -51,7 +50,6 @@ class StoreList(MethodView):
     """
     Store list retrieval and creation
     """
-
     @blp.response(200, StoreSchema(many=True))
     def get(self):
         """
