@@ -1,5 +1,5 @@
 """
-Item Resources
+Item resources for handling item-related operations.
 """
 import logging
 from flask.views import MethodView
@@ -23,7 +23,6 @@ class Item(MethodView):
     """
     Targeted item resource retrieval, deletion, and update.
     """
-
     @blp.response(200, ItemSchema)
     def get(self, item_id):
         """
@@ -69,7 +68,6 @@ class ItemList(MethodView):
     """
     Item list retrieval and creation.
     """
-
     @blp.response(200, ItemSchema(many=True))
     def get(self):
         """
