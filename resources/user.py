@@ -55,7 +55,7 @@ class UserLogin(MethodView):
         """
         invalid_usr_msg = "Invalid user credentials provided."
         user = UserModel.query.filter(
-            Usermodel.username == user_data["username"]).first()
+            UserModel.username == user_data["username"]).first()
 
         if user and pbkdf2_sha256.verify(user_data["password"],
                                          user.password):
