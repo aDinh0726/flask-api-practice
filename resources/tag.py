@@ -17,6 +17,8 @@ logger.setLevel(logging.DEBUG)
 blp = Blueprint("Tags", "tags", description="Operations on tags")
 
 
+### /store/<string:store_id/tag Endpoints ###
+
 @blp.route("/store/<string:store_id>/tag")
 class TagsInStore(MethodView):
     """
@@ -51,6 +53,8 @@ class TagsInStore(MethodView):
             abort(500, message=f"{e}")
         return tag
 
+
+### /item/<string:item_id/tag/<string:tag_id> Endpoints ###
 
 @blp.route("/item/<string:item_id>/tag/<string:tag_id>")
 class LinkTagsToItem(MethodView):
@@ -94,6 +98,8 @@ class LinkTagsToItem(MethodView):
             abort(500, message=f"{e}")
         return {"message": "Tag unlinked from item", "item": item, "tag": tag}
 
+
+### /tag/<string:tag_id> Endpoints ###
 
 @blp.route("/tag/<string:tag_id>")
 class Tag(MethodView):

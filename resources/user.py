@@ -18,6 +18,8 @@ logger.setLevel(logging.DEBUG)
 blp = Blueprint("Users", "users", description="Operations on users")
 
 
+### /register Endpoint ###
+
 @blp.route("/register")
 class UserRegister(MethodView):
     """
@@ -43,6 +45,8 @@ class UserRegister(MethodView):
         return {"message": usr_created_msg}, 201
 
 
+### /login Endpoint ###
+
 @blp.route("/login")
 class UserLogin(MethodView):
     """
@@ -64,6 +68,8 @@ class UserLogin(MethodView):
 
         abort (401, message=invalid_usr_msg)
 
+
+### /user/<int:user_id> Endpoints ###
 
 @blp.route("/user/<int:user_id>")
 class User(MethodView):
