@@ -3,7 +3,7 @@ Flask application initialization.
 """
 import os
 import logging
-from flask import Flask
+from flask import Flask, jsonify
 from flask_smorest import Api
 from flask_jwt_extended import JWTManager
 
@@ -44,6 +44,39 @@ def create_app(db_url=None):
     # random secret key using something like str(secrets.SystemRandom().getrandbits(128)).
     app.config["JWT_SECRET_KEY"] = "jose"
     jwt = JWTManager(app)
+
+    @jwt.expired_token_loader
+    def expired_token_callback(jwt_header, jwt_payload):
+        """
+        Response of signature failure through token expiration.
+        """
+        return (jsonify({
+            "message": "Signature verification failed.",
+            "error": "token_expired"
+        }))
+
+
+    @jwt.invalid_token_loader
+    def invalid_token_callback(error):
+        """
+        Response of signature failure through invalid token.
+        """
+        return (jsonify({
+            "message": "Signature verification failed.",
+            "error": "invalid_token"
+        }))
+
+
+    @jwt.unauthorized_loader
+    def missing_token_callback(error):
+        """
+        Response of signature failure through missing token.
+        """
+        return (jsonify({
+            "description": "Request does not contain an access token.",
+            "error": "authorization_required"
+        }))
+
 
     with app.app_context():
         db.create_all()
