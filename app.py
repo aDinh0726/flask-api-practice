@@ -5,9 +5,9 @@ import os
 import logging
 from flask import Flask
 from flask_smorest import Api
+from flask_jwt_extended import JWTManager
 
 import models # pylint: disable=unused-import
-
 from db import db
 from resources.item import blp as ItemBlueprint
 from resources.store import blp as StoreBlueprint
@@ -36,6 +36,12 @@ def create_app(db_url=None):
 
     db.init_app(app)
     api = Api(app)
+
+    # The secret key set here, "jose", is not very safe.
+    # Instead you should generate a long and
+    # random secret key using something like str(secrets.SystemRandom().getrandbits(128)).
+    app.config["JWT_SECRET_KEY"] = "jose"
+    jwt = JWTManager(app)
 
     with app.app_context():
         db.create_all()
