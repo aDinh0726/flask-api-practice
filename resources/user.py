@@ -4,6 +4,7 @@ User resource for handling JWT-related user operations.
 import logging
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from flask_jwt_extended import create_access_token
 from passlib.hash import pbkdf2_sha256
 
 from db import db
@@ -40,6 +41,28 @@ class UserRegister(MethodView):
         db.session.commit()
 
         return {"message": usr_created_msg}, 201
+
+
+@blp.route("/login")
+class UserLogin(MethodView):
+    """
+    Provide user resource access verification.
+    """
+    @blp.arguments(UserSchema)
+    def post(self, user_data):
+        """
+        Post end-user provided credentials to validate user access.
+        """
+        invalid_usr_msg = "Invalid user credentials provided."
+        user = UserModel.query.filter(
+            Usermodel.username == user_data["username"]).first()
+
+        if user and pbkdf2_sha256.verify(user_data["password"],
+                                         user.password):
+            access_token = create_access_token(identity=str(user.id))
+            return {"access_token": access_token}, 200
+
+        abort (401, message=invalid_usr_msg)
 
 
 @blp.route("/user/<int:user_id>")
