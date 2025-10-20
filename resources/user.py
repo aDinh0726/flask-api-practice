@@ -4,12 +4,15 @@ User resource for handling JWT-related user operations.
 import logging
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token
+from flask_jwt_extended import (create_access_token,
+                                get_jwt,
+                                jwt_required)
 from passlib.hash import pbkdf2_sha256
 
 from db import db
 from models import UserModel
 from schemas import UserSchema
+from blocklist import BLOCKLIST
 
 
 logger = logging.getLogger(__name__)
@@ -50,7 +53,7 @@ class UserRegister(MethodView):
 @blp.route("/login")
 class UserLogin(MethodView):
     """
-    Provide user resource access verification.
+    Provide user session login verification.
     """
     @blp.arguments(UserSchema)
     def post(self, user_data):
@@ -67,6 +70,24 @@ class UserLogin(MethodView):
             return {"access_token": access_token}, 200
 
         abort (401, message=invalid_usr_msg)
+
+
+### /logout Endpoint ###
+
+@blp.route("/logout")
+class UserLogout(MethodView):
+    """
+    Provide user session logout validation.
+    """
+    @jwt_required()
+    def post(self):
+        """
+        Post end-user access credentials to end user session.
+        """
+        logout_msg = "Successfully logged out of current session."
+        jti = get_jwt()["jti"]
+        BLOCKLIST.add(jti)
+        return {"message": logout_msg}, 200
 
 
 ### /user/<int:user_id> Endpoints ###
