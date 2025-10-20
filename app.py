@@ -9,6 +9,7 @@ from flask_jwt_extended import JWTManager
 
 import models # pylint: disable=unused-import
 from db import db
+from blocklist import BLOCKLIST
 
 from resources.user import blp as UserBlueprint
 from resources.item import blp as ItemBlueprint
@@ -53,6 +54,26 @@ def create_app(db_url=None):
         if identity == 1:
             return {"is_admin": True}
         return {"is_admin": False}
+
+
+    @jwt.token_in_blocklist_loader
+    def check_if_token_in_blocklist(jwt_header, jwt_payload):   # pylint: disable=unused-argument
+        """
+        Verify if JWT access token is blocked.
+        """
+        return jwt_payload["jti"] in BLOCKLIST
+
+
+    @jwt.revoked_token_loader
+    def revoked_token_callback(jwt_header, jwt_payload):    # pylint: disable=unused-argument
+        """
+        Response for revoked JWT access token.
+        """
+        return (jsonify({
+            "description": "The token has been revoked.",
+            "error": "token_revoked"
+        }), 401)
+
 
     @jwt.expired_token_loader
     def expired_token_callback(jwt_header, jwt_payload):    # pylint: disable=unused-argument
